@@ -13,13 +13,14 @@ ask for "a 42 mm cube with a 5 mm hole through the middle" and it builds it, che
 
 ## Get started
 
-1. Install Pilot from [the latest release](https://github.com/dutchman-cad/pilot/releases/latest):
+1. Install Pilot [v0.1.0-beta.9](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.9):
 
    | System | Command |
    | --- | --- |
    | macOS (Apple silicon) and Linux, with Homebrew | `brew install dutchman-cad/tap/dutchman-pilot` |
    | Windows, with Scoop | `scoop bucket add dutchman-cad https://github.com/dutchman-cad/scoop-bucket; scoop install dutchman-cad/dutchman-pilot` |
    | Any, from the release archive | `sh install.sh` (or `.\install.ps1` on Windows) in the extracted folder |
+   | With Dutchman Convert installed | `dutchman pilot` |
 
 2. Run a local model with [Ollama](https://ollama.com), then start Pilot in front of it:
 
@@ -182,7 +183,10 @@ submit the issue it prepares. Ideas and questions are welcome on the
 
 ## SolidCraft 98
 
-A side extra: Pilot can also drive [SolidCraft 98](docs/solidcraft98.md) through its screen.
+A side extra: Pilot can also drive [SolidCraft 98](https://github.com/raykholo/solidcraft98)
+through its remote control. Pilot beta.3 or later works with SolidCraft 98 v1.2 or later:
+start SolidCraft 98 with `/REMOTE` on the same computer, or `/REMOTE:ANY` when Pilot runs on
+another machine. Setup is in [the SolidCraft 98 guide](docs/solidcraft98.md).
 Same model (gemma4 e4b), same request ("Round the four upright edges of the box with a 3 mm
 radius."), same 40 mm box:
 
