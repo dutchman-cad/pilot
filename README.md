@@ -184,7 +184,8 @@ submit the issue it prepares. Ideas and questions are welcome on the
 ## SolidCraft 98
 
 A side extra: Pilot can also drive [SolidCraft 98](https://github.com/raykholo/solidcraft98)
-through its remote control. Pilot beta.3 or later works with SolidCraft 98 v1.2 or later:
+through its remote control. Pilot beta.3 or later works with
+[SolidCraft 98 v1.2](https://github.com/raykholo/solidcraft98/releases/tag/v1.2) or later:
 start SolidCraft 98 with `/REMOTE` on the same computer, or `/REMOTE:ANY` when Pilot runs on
 another machine. Setup is in [the SolidCraft 98 guide](docs/solidcraft98.md).
 Same model (gemma4 e4b), same request ("Round the four upright edges of the box with a 3 mm
