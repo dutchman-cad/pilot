@@ -19,8 +19,8 @@ ask for "a 42 mm cube with a 5 mm hole through the middle" and it builds it, che
    | --- | --- |
    | macOS (Apple silicon) and Linux, with Homebrew | `brew install dutchman-cad/tap/dutchman-pilot` |
    | Windows, with Scoop | `scoop bucket add dutchman-cad https://github.com/dutchman-cad/scoop-bucket; scoop install dutchman-cad/dutchman-pilot` |
-   | Any, from the release archive | `sh install.sh` (or `.\install.ps1` on Windows) in the extracted folder |
-   | With Dutchman Convert installed | `dutchman pilot` |
+   | Windows x64, Linux x64 or ARM64, and Apple silicon macOS, from the release archive | `sh install.sh` (or `.\install.ps1` on Windows) in the extracted folder |
+   | With [Dutchman Convert](https://github.com/dutchman-cad/dutchman#download) installed | `dutchman pilot` |
 
 2. Run a local model with [Ollama](https://ollama.com), then start Pilot in front of it:
 
