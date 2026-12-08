@@ -54,7 +54,8 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
         rust: ${{ fromJSON(needs.toolchains.outputs.rust) }}
-    runs-on: ${{ matrix.os }}
+    # Linux x64 runs on our own runner for trusted events when FLYER is on; hosted otherwise, and always for fork PRs.
+    runs-on: ${{ (matrix.os == 'ubuntu-24.04' && (vars.FLYER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","flyer-pilot"]') || matrix.os }}
     timeout-minutes: 20
     env:
       CARGO_BUILD_JOBS: 2
@@ -88,7 +89,7 @@ jobs:
       - run: python3 scripts/leak-check.py
   binary:
     # A Linux release binary for each commit, so benchmarks use what CI built.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (vars.FLYER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted","flyer-pilot"]') || 'ubuntu-24.04' }}
     timeout-minutes: 20
     env:
       CARGO_TERM_COLOR: always
