@@ -1,5 +1,27 @@
 # Pilot changelog
 
+## 0.1.0-beta.10 (2026-12-08)
+
+- Edits: a request to change one named feature ("make the mounting holes 4 mm") edits that
+  feature by the name the user gives it, and Pilot offers the edit instead of a form that
+  would build a new feature ([#81](https://github.com/dutchman-cad/pilot/pull/81),
+  [#84](https://github.com/dutchman-cad/pilot/pull/84)).
+- Moving or renaming a body no longer pulls in an unrelated recipe form
+  ([#90](https://github.com/dutchman-cad/pilot/pull/90)).
+- A hollow box with its sizes stated goes to the enclosure recipe
+  ([#79](https://github.com/dutchman-cad/pilot/pull/79)).
+- A full rewrite log is rotated instead of failing the request
+  ([#91](https://github.com/dutchman-cad/pilot/pull/91)).
+
+### Details
+
+- Test fixes: the fake MCP child finds serde_json in either target layout, and the SolidCraft 98
+  replay peer shuts down cleanly on Windows ([#83](https://github.com/dutchman-cad/pilot/pull/83),
+  [#94](https://github.com/dutchman-cad/pilot/pull/94)).
+- Benchmark: a task that expects an honest refusal can set the last SolidCraft release it
+  applies to, so the left-handed thread task is skipped on releases that have that option
+  ([#89](https://github.com/dutchman-cad/pilot/pull/89)).
+
 ## 0.1.0-beta.9 (2026-11-01)
 
 - Free-form requests: Pilot now helps when a request has no recipe. Common call mistakes
