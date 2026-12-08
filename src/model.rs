@@ -20,7 +20,7 @@ mod text_mode;
 use recovery::Conversation;
 use std::{
     collections::BTreeMap,
-    fs::{self, File, OpenOptions},
+    fs::{self, File},
     io::{Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
@@ -242,7 +242,7 @@ struct Proxy {
     profiles: Profiles,
     profile_path: PathBuf,
     settings: BTreeMap<String, ModelSettings>,
-    log: File,
+    log: PathBuf,
     conversations: Vec<Conversation>,
     turns: crate::capture::Ring,
     #[cfg(test)]
@@ -322,11 +322,7 @@ impl Server {
         for setting in settings.values() {
             setting.validate()?;
         }
-        let log = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(cfg.log.clone().unwrap_or(dir.join("rewrites.jsonl")))
-            .map_err(|e| format!("cannot open rewrite log: {e}"))?;
+        let log = cfg.log.clone().unwrap_or(dir.join("rewrites.jsonl"));
         let listener = TcpListener::bind(cfg.listen).map_err(|e| format!("cannot listen: {e}"))?;
         let agent = ureq::AgentBuilder::new()
             .redirects(0)
@@ -734,21 +730,7 @@ impl Proxy {
             .to_string();
         let key = serde_json::to_string(&(&self.cfg.upstream, &model))
             .map_err(|_| "cannot encode profile key")?;
-        let mut audit = Audit {
-            events: None,
-            file: self
-                .log
-                .try_clone()
-                .map_err(|e| format!("cannot open log: {e}"))?,
-            size: self
-                .log
-                .metadata()
-                .map_err(|e| format!("cannot inspect log: {e}"))?
-                .len(),
-            model,
-            count: 0,
-            kinds: BTreeMap::new(),
-        };
+        let mut audit = Audit::open(self.log.clone(), model);
         if let Some(note) = crate::report::chat_command(last_user(&body)) {
             let text = match crate::report::chat_reply(
                 self.turns.turns(),
@@ -1372,19 +1354,41 @@ impl Proxy {
                 .recipes
                 .form_band_in_design(last_user(&original), &planner::recipe_targets(&original))?;
         }
+        // A change to one existing feature must not fill a creation form: inspect first,
+        // then offer the named edit only when exactly one inspected feature is meant.
+        let feature_change = recipe.is_none()
+            && matches!(band["band"].as_str(), Some("fill" | "route"))
+            && band["recipes"][0].is_object()
+            && !fill::needs_names(&band["recipes"][0])
+            && planner::named_feature::change_wording(last_user(&original))
+            && (planner::named_feature::design_in_history(&original)
+                || planner::named_feature::relative_change_wording(last_user(&original)));
+        if feature_change
+            && planner::named_feature::reads(&original, &self.catalog).is_ok_and(|r| r.is_empty())
+            && planner::named_feature::existing_change(&original)
+        {
+            if let Some(named) = self.recipes.named_band() {
+                audit.record(
+                    "feature_change",
+                    &Value::Null,
+                    &json!({"replaced":band["recipes"][0]["id"],"band":band["band"]}),
+                )?;
+                band = named;
+            }
+        }
         let all_candidates = band["recipes"].as_array().map(Vec::as_slice).unwrap_or(&[]);
         let candidates =
             &all_candidates[..all_candidates
                 .len()
                 .min(if band["band"] == "fill" { 1 } else { 4 })];
         if matches!(band["band"].as_str(), Some("fill" | "route"))
-            && (candidates.iter().any(fill::needs_names) || edit_intent.is_some())
+            && (candidates.iter().any(fill::needs_names) || edit_intent.is_some() || feature_change)
         {
             let joint = candidates
                 .iter()
                 .take(4)
                 .any(|r| r["id"] == "revolute_joint" || r["id"] == "joint");
-            let named = candidates.iter().any(|r| r["id"] == "named_feature");
+            let named = feature_change || candidates.iter().any(|r| r["id"] == "named_feature");
             let reads = if named {
                 planner::named_feature::reads(&original, &self.catalog)?
             } else {
@@ -3371,6 +3375,7 @@ mod tests {
     mod holefact_tests;
     mod named_feature_kinds_tests;
     mod named_feature_tests;
+    mod route_edit_tests;
     mod sizecheck_tests;
     use super::*;
     use std::{
@@ -3390,11 +3395,8 @@ mod tests {
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir_all(&dir).unwrap();
-            let log = OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(dir.join("log.jsonl"))
-                .unwrap();
+            let log = dir.join("log.jsonl");
+            File::create(&log).unwrap();
             Self {
                 proxy: Proxy {
                     recipes: crate::recipe_library::Library::embedded().unwrap(),
@@ -3467,14 +3469,7 @@ mod tests {
                 .unwrap()
         }
         fn audit(&self) -> Audit {
-            Audit {
-                events: None,
-                file: self.proxy.log.try_clone().unwrap(),
-                size: 0,
-                model: "unit".into(),
-                count: 0,
-                kinds: BTreeMap::new(),
-            }
+            Audit::open(self.proxy.log.clone(), "unit".into())
         }
     }
     impl Drop for Fixture {
@@ -3482,6 +3477,35 @@ mod tests {
             let _ = fs::remove_dir_all(&self.dir);
         }
     }
+    #[test]
+    fn full_audit_log_and_failed_rotation_still_serve_model_requests() {
+        for blocked in [false, true] {
+            let reply = json!({"choices":[{"message":{"role":"assistant","content":"Hello"},"finish_reason":"stop"}]});
+            let mut fixture = Fixture::new(vec![reply.clone(), reply]);
+            File::options()
+                .write(true)
+                .open(&fixture.proxy.log)
+                .unwrap()
+                .set_len(64 * 1_048_576)
+                .unwrap();
+            let backup = fixture.dir.join("log.jsonl.1");
+            if blocked {
+                fs::create_dir(&backup).unwrap();
+            }
+            for _ in 0..2 {
+                let response =
+                    fixture.chat(json!({"messages":[{"role":"user","content":"Hello"}]}));
+                assert_eq!(response.status, 200);
+                let body: Value = serde_json::from_slice(&response.body).unwrap();
+                assert_eq!(body["choices"][0]["message"]["content"], "Hello");
+            }
+            if !blocked {
+                assert_eq!(fs::metadata(backup).unwrap().len(), 64 * 1_048_576);
+                assert!(fs::metadata(&fixture.proxy.log).unwrap().len() < 64 * 1_048_576);
+            }
+        }
+    }
+
     #[test]
     fn retries_keep_the_current_parallel_result_block_even_with_zero_window() {
         let mut f = Fixture::new(vec![reply(""), reply("Ready.")]);
@@ -8319,6 +8343,53 @@ mod tests {
             }
             let log = fs::read_to_string(f.dir.join("log.jsonl")).unwrap();
             assert!(log.contains("fill_offered") && log.contains("fill_accepted"));
+        }
+    }
+    #[test]
+    fn forced_fill_leaves_body_rename_with_native_tools() {
+        for (text, name) in [
+            (
+                "Please rename this solid to Mounting Plate.",
+                "Mounting Plate",
+            ),
+            ("Rename Block to L profile.", "L profile"),
+            ("Rename the box to Make 24.", "Make 24"),
+        ] {
+            let native = call(
+                "execute",
+                json!({"command":"body.rename","params":{"body":"Block","name":name}}),
+            );
+            let mut f = fill_fixture(vec![native.clone()]);
+            let mut req = request();
+            req["messages"][0]["content"] = json!(text);
+            let out = f.chat(req);
+            assert_eq!(out.status, 200, "{text}");
+            let response: Value = serde_json::from_slice(&out.body).unwrap();
+            assert_eq!(
+                response["choices"][0]["message"]["tool_calls"],
+                native["choices"][0]["message"]["tool_calls"]
+            );
+            let script = f.proxy.scripted.as_ref().unwrap().borrow();
+            assert_eq!(script.requests.len(), 1);
+            assert_eq!(last_user(&script.requests[0]), text);
+            assert!(!script.requests[0]["tools"]
+                .to_string()
+                .contains("pilot_fill"));
+            assert!(!script.requests[0]["tools"]
+                .to_string()
+                .contains("pilot_route"));
+            for name in ["execute", "batch", "inspect"] {
+                assert!(script.requests[0]["tools"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|t| t["function"]["name"] == name));
+            }
+            let log = fs::read_to_string(f.dir.join("log.jsonl")).unwrap();
+            assert!(
+                !log.contains("fill_offered") && !log.contains("route_offered"),
+                "{log}"
+            );
         }
     }
     #[test]
