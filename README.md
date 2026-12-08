@@ -13,13 +13,14 @@ ask for "a 42 mm cube with a 5 mm hole through the middle" and it builds it, che
 
 ## Get started
 
-1. Install Pilot from [the latest release](https://github.com/dutchman-cad/pilot/releases/latest):
+1. Install Pilot [v0.1.0-beta.10](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.10):
 
    | System | Command |
    | --- | --- |
    | macOS (Apple silicon) and Linux, with Homebrew | `brew install dutchman-cad/tap/dutchman-pilot` |
    | Windows, with Scoop | `scoop bucket add dutchman-cad https://github.com/dutchman-cad/scoop-bucket; scoop install dutchman-cad/dutchman-pilot` |
-   | Any, from the release archive | `sh install.sh` (or `.\install.ps1` on Windows) in the extracted folder |
+   | Windows x64, Linux x64 or ARM64, and Apple silicon macOS, from the release archive | `sh install.sh` (or `.\install.ps1` on Windows) in the extracted folder |
+   | With [Dutchman Convert](https://github.com/dutchman-cad/dutchman#download) installed | `dutchman pilot` |
 
 2. Run a local model with [Ollama](https://ollama.com), then start Pilot in front of it:
 
@@ -104,7 +105,10 @@ three runs each), gemma4 e4b on [0.1.0-beta.9](https://github.com/dutchman-cad/p
 
 The same model without Pilot built 4 of the 56 (7%). So the recipes are what make a small
 model useful today; outside them, expect little. 54 of the 56 test requests have a recipe,
-so these numbers say more about recipe parts than about everything people ask for. Full
+so these numbers say more about recipe parts than about everything people ask for.
+[0.1.0-beta.10](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.10) builds
+38.5 of the 56 on average with exact matches on (35.3 in beta.9), and 37.5 with the model
+filling every form (37.7). Full
 numbers, and results with other models, are in
 [the results issue](https://github.com/dutchman-cad/pilot/issues/1).
 
@@ -141,6 +145,15 @@ Pilot runs on your computer and sends requests only to the model server you choo
 Ollama or LM Studio, that is your own computer too. Pilot sends nothing anywhere else. Reports from `/report` are redacted, saved locally, and
 only leave your computer if you submit the issue yourself.
 
+Both proxy faces keep a best-effort JSONL rewrite log in the Pilot data directory
+(default `~/.local/share/dutchman-pilot/rewrites.jsonl`); use `--log FILE` to choose
+another path. Before the next record would exceed 64 MiB, Pilot rotates the log to
+`FILE.1`, replacing the older backup, and starts a fresh file (about 128 MiB total).
+If opening, rotating, or writing the log fails, Pilot skips the record and warns once
+on stderr; requests continue. Records remain limited to 8 MiB and turns to 4096 rewrites.
+`bench/run.py --through-pilot` keeps its log at `pilot-rewrites.jsonl` inside each
+run's output directory.
+
 ## Limits
 
 - It is an early beta: about a third of the blind test requests still fail, most often
@@ -173,7 +186,11 @@ submit the issue it prepares. Ideas and questions are welcome on the
 
 ## SolidCraft 98
 
-A side extra: Pilot can also drive [SolidCraft 98](docs/solidcraft98.md) through its screen.
+A side extra: Pilot can also drive [SolidCraft 98](https://github.com/raykholo/solidcraft98)
+through its remote control. Pilot beta.3 or later works with
+[SolidCraft 98 v1.2](https://github.com/raykholo/solidcraft98/releases/tag/v1.2) or later:
+start SolidCraft 98 with `/REMOTE` on the same computer, or `/REMOTE:ANY` when Pilot runs on
+another machine. Setup is in [the SolidCraft 98 guide](docs/solidcraft98.md).
 Same model (gemma4 e4b), same request ("Round the four upright edges of the box with a 3 mm
 radius."), same 40 mm box:
 
