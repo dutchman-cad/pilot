@@ -13,7 +13,7 @@ ask for "a 42 mm cube with a 5 mm hole through the middle" and it builds it, che
 
 ## Get started
 
-1. Install Pilot [v0.1.0-beta.9](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.9):
+1. Install Pilot [v0.1.0-beta.10](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.10):
 
    | System | Command |
    | --- | --- |
@@ -105,7 +105,10 @@ three runs each), gemma4 e4b on [0.1.0-beta.9](https://github.com/dutchman-cad/p
 
 The same model without Pilot built 4 of the 56 (7%). So the recipes are what make a small
 model useful today; outside them, expect little. 54 of the 56 test requests have a recipe,
-so these numbers say more about recipe parts than about everything people ask for. Full
+so these numbers say more about recipe parts than about everything people ask for.
+[0.1.0-beta.10](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.10) builds
+38.5 of the 56 on average with exact matches on (35.3 in beta.9), and 37.5 with the model
+filling every form (37.7). Full
 numbers, and results with other models, are in
 [the results issue](https://github.com/dutchman-cad/pilot/issues/1).
 
