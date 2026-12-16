@@ -2,3 +2,4 @@ target/
 .dutchman-pilot-eval-cache.json
 .dutchman-pilot-eval-cache.*.tmp
 eval-results/
+__pycache__/

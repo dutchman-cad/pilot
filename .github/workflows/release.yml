@@ -5,7 +5,25 @@ name: Release
 permissions:
   contents: read
 jobs:
+  # Pull requests skip some jobs, so main's run is the proof.
+  green-main:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require a green CI run on main for this commit
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/require-green-main.py
+
   build:
+    needs: green-main
     strategy:
       fail-fast: false
       matrix:
